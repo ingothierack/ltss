@@ -1,15 +1,24 @@
 {
   "domain": "ltss",
-  "version": "2.1.0",
   "name": "Long Time State Storage (LTSS)",
-  "documentation": "https://github.com/freol35241/ltss",
-  "requirements": [
-    "sqlalchemy>=2.0,<3.0",
-    "psycopg2-binary>=2.8,<3.0",
-    "geoalchemy2>=0.13,<1.0"
-  ],
-  "dependencies": [],
   "codeowners": [
-    "@freol35241"
-  ]
+    "@ingothierack"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/ingothierack/ltss",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/ingothierack/ltss/issues",
+  "loggers": [
+    "geoalchemy2",
+    "psycopg",
+    "sqlalchemy"
+  ],
+  "requirements": [
+    "GeoAlchemy2>=0.17,<1",
+    "psycopg[binary]>=3.2,<4"
+  ],
+  "single_config_entry": true,
+  "version": "3.0.0"
 }

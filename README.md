@@ -1,122 +1,135 @@
-**No longer maintained, see https://github.com/freol35241/ltss/issues/277**
+Long Time State Storage (LTSS) for Home Assistant
+=================================================
 
+Store the states of your entities in PostgreSQL, efficiently and for as long as you
+like. When available, [TimescaleDB](https://www.timescale.com/) is used for
+time-series storage (hypertable) and [PostGIS](https://postgis.net/) for locations.
 
-Long time state storage (LTSS) custom component for Home Assistant
-========================================
+LTSS is not a replacement for the Home Assistant recorder, but an alternative to the
+InfluxDB integration for long term storage:
 
-**NOTE:** From version 2.0 LTSS requires at least Home Assistant 2023.3
+* Plain SQL: works with the [SQL integration](https://www.home-assistant.io/integrations/sql/)
+  and with [Grafana](https://grafana.com/docs/grafana/latest/datasources/postgres/).
+* Every state change is a row, attributes are stored as JSONB.
 
-**NOTE:** Starting 2020-09-13 attributes are stored with type JSONB instead of as a plain string, in addition a GIN index is created on this column by default. At first startup after updating of LTSS, migration of your DB happens automatically. Note that this can take a couple of minutes and HASS will not finish starting (i.e. frontend will not be available) until migration is done.
+> Fork of [freol35241/ltss](https://github.com/freol35241/ltss), which is no longer
+> maintained, modernized for Home Assistant 2026.12.
 
-**WARNING:** I take no responsibility for any data loss that may happen as a result of this. Please make sure to backup your data before upgrading!
+## Requirements
 
-----
+* Home Assistant **2026.12** or newer.
+* PostgreSQL, optionally with the TimescaleDB and PostGIS extensions. The
+  [timescale/timescaledb-ha](https://hub.docker.com/r/timescale/timescaledb-ha) image
+  ships both.
 
-Enabling simple long time state storage (LTSS) for your sensor states in a PostgreSQL database.
-
-The following extensions are required for full functionality:
-* TimescaleDB
-* PostGIS
-
-LTSS automatically detects the available extensions and creates the necessary table accordingly. A PostgeSQL instance without those extensions can be used but will lack some features: efficient storing and accessing time-series data (without TimescaleDB) and directly accessing geolocation data of logged data (without PostGis).
-
-This component is not to be considered as a replacement to the recorder component in Home Assistant but rather as an alternative to the InfluxDB component for more space-efficient long time storage of specific sensor states.
-
-Nice to know:
-* Fully SQL compatible -> works with the [SQL sensor](https://www.home-assistant.io/integrations/sql/) in Home Assistant
-* Compatible with Grafana for visualization of time series:
-    * https://blog.timescale.com/blog/grafana-time-series-exploration-visualization-postgresql-8c7baa9c3bfe/
-    * https://grafana.com/docs/grafana/latest/features/datasources/postgres/
+LTSS detects the extensions when it creates its table. Creating the extensions
+needs superuser privileges on the first start only; afterwards a regular user with
+access to the `ltss` table is enough.
 
 ## Installation
 
-Precondition
-* Make sure that you PostgreSQL instance is up and running and that you have created a database, ```DB_NAME```. 
-* I recommend the following docker image (includes postgis): https://hub.docker.com/r/timescale/timescaledb-ha to get started quickly and easy.
-* If you are using an armv7-system (like raspberry pi) you can find a precompiled docker-image [here](https://hub.docker.com/repository/docker/dekiesel/timescaledb-postgis).
+HACS: add `https://github.com/ingothierack/ltss` as a [custom repository](https://hacs.xyz/docs/faq/custom_repositories/)
+of type *Integration*, install *Long Time State Storage (LTSS)* and restart Home
+Assistant.
 
-
-Manual installation:
-* Put the ```ltss``` folder from ```custom_components``` folder in this repo to a folder named ```custom_components``` in your HA config folder
-
-Automatic installation:
-* Just install ltss as an integration via [HACS](https://hacs.xyz/)
-
-
-configuration.yaml
-* Add a section to your HA configuration.yaml:
-
-        ltss:
-            db_url: postgresql://USER:PASSWORD@HOST_ADRESS/DB_NAME
-            chunk_time_interval: 2592000000000
-            include:
-                domains:
-                - sensor
-                entities:
-                - person.john_doe
-
-**NOTE**: During the initial startup of the component, the extensions will be created on the specified database. This requires superuser priviligies on the PostgreSQL instance. Once the extensions are created, a user without superuser rights can be used! Ref: https://community.home-assistant.io/t/can-i-use-timescale-db-as-an-alternative-to-influx-db-in-homeassistant-for-grafana/120517/11
+Manually: copy `custom_components/ltss` to the `custom_components` folder of your
+Home Assistant configuration and restart.
 
 ## Configuration
 
-    ltss
-    (map)(Required) 
-    Enables the recorder integration. Only allowed once.
+*Settings → Devices & services → Add integration → Long Time State Storage (LTSS)*,
+then enter the database URL:
 
-        db_url
-        (string)(Required)
-        The URL that points to your database.
+    postgresql://USER:PASSWORD@HOST:5432/DB_NAME
 
-        chunk_time_interval
-        (int)(Optional)
-        The time interval to be used for chunking in TimescaleDB in microseconds. Defaults to 2592000000000 (30 days). Ignored for databases without TimescaleDB extension.
+The connection is checked before the entry is created. To point LTSS at another
+database later, use *Reconfigure* on the integration.
 
-        exclude
-        (map)(Optional)
-        Configure which integrations should be excluded from recordings.
+By default **every entity is recorded**. Choose what to record with *Configure*
+(options):
 
-            domains
-            (list)(Optional)
-            The list of domains to be excluded from recordings.
+| Option | Description |
+|---|---|
+| Chunk time interval | Time span of a TimescaleDB chunk, 30 days by default. Applies to new chunks; ignored without TimescaleDB. |
+| Include: domains / entities / entity patterns | Record only these. Patterns are globs such as `sensor.weather_*`. |
+| Exclude: domains / entities / entity patterns | Never record these. |
 
-            entities
-            (list)(Optional)
-            The list of entity ids to be excluded from recordings.
+The filters follow the usual Home Assistant
+[include/exclude rules](https://www.home-assistant.io/integrations/recorder/#configure-filter).
+States `unknown` and removed entities are not recorded. Changing the options
+reloads the integration.
 
-            entity_globs:
-            (list)(Optional)
-            Exclude all entities matching a listed pattern from recordings (e.g., `sensor.weather_*`).
+If the database cannot be reached at startup, Home Assistant keeps retrying the
+setup in the background. If it goes away while running, LTSS waits for it and
+writes the queued states once it is back. Up to 50,000 states are kept in memory
+meanwhile; beyond that the oldest are dropped, and a warning is logged.
 
-        include
-        (map)(Optional)
-        Configure which integrations should be included in recordings. If set, all other entities will not be recorded.
+## Upgrading from 2.x (YAML)
 
-            domains
-            (list)(Optional)
-            The list of domains to be included in the recordings.
+An existing `ltss:` section in `configuration.yaml` is imported on the first start,
+including `chunk_time_interval` and the include/exclude filters. A repair issue then
+asks you to remove the YAML section; afterwards it is ignored.
 
-            entities
-            (list)(Optional)
-            The list of entity ids to be included in the recordings.
+Breaking changes:
 
-            entity_globs:
-            (list)(Optional)
-            Include all entities matching a listed pattern from recordings (e.g., `sensor.weather_*`).
+* Home Assistant 2026.12 or newer is required.
+* The database driver is now [psycopg 3](https://www.psycopg.org/psycopg3/) instead of
+  psycopg2. `postgresql://`, `postgres://` and `postgresql+psycopg2://` URLs are
+  converted automatically.
+* Configured through the UI; YAML is only imported once.
 
-## Details
-The states are stored in a single table ([hypertable](https://docs.timescale.com/latest/using-timescaledb/hypertables), when TimescaleDB is available) with the following layout:
+The table layout is unchanged, existing tables are used as they are. Tables created
+by LTSS 1.x are migrated automatically.
 
-| Column name: | time | entity_id | state | attributes | location [PostGIS-only] |
-|:---:|:---:|:---:|:---:|:---:|:-----------------------:|
-| Type: | timestamp with timezone | string | string | JSONB |       POINT(4326)       |
-| Primary key: | x | x |  |  |  |
-| Index: | x | x | x | x |                         |
+**Back up your database before upgrading.**
 
-### Only available with TimescaleDB:
-[Chunk size](https://docs.timescale.com/latest/using-timescaledb/hypertables#best-practices) of the hypertable is configurable using the `chunk_time_interval` config option. It defaults to 2592000000000 microseconds (30 days).
+## Table layout
 
-### Only available with PosttGIS:
-The location column is populated for those states where ```latitude``` and ```longitude``` is part of the state attributes.
+A single table `ltss`, a [hypertable](https://docs.timescale.com/use-timescale/latest/hypertables/)
+when TimescaleDB is available:
+
+| Column | Type | Notes |
+|:---|:---|:---|
+| time | timestamp with time zone | primary key, with `entity_id` |
+| entity_id | varchar(255) | primary key, index `(entity_id, time DESC)` |
+| state | varchar(255) | index |
+| attributes | JSONB | GIN index. NUL characters (rejected by PostgreSQL) are replaced by `U+FFFD`, as in `state` |
+| location | geometry(POINT, 4326) | PostGIS only, from the `latitude`/`longitude` attributes, which are then removed from `attributes` |
+
+Example, the daily average of a sensor:
+
+```sql
+SELECT time_bucket('1 day', time) AS day, avg(state::float) AS value
+FROM ltss
+WHERE entity_id = 'sensor.outdoor_temperature' AND state ~ '^-?[0-9.]+$'
+GROUP BY day
+ORDER BY day;
+```
+
+## Development
+
+[uv](https://docs.astral.sh/uv/) and Python 3.14:
+
+    uv sync
+    uv run ruff format && uv run ruff check
+    uv run pytest
+
+The tests use [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant),
+which is released together with Home Assistant: bump `homeassistant` and
+`pytest-homeassistant` in `pyproject.toml` to the same version.
+
+Database tests start PostgreSQL, PostGIS, TimescaleDB and TimescaleDB-HA containers
+with [testcontainers](https://testcontainers-python.readthedocs.io/) and are skipped
+without a container runtime. With Podman:
+
+    export DOCKER_HOST=unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')
+    export TESTCONTAINERS_RYUK_DISABLED=true
+    uv run pytest
+
+`uv run pytest -m "not database"` runs only the tests that need no database.
 
 ## Credits
-Big thanks to the authors of the [recorder component](https://github.com/home-assistant/home-assistant/tree/dev/homeassistant/components/recorder) for Home Assistant for a great starting point code-wise!
+
+Originally written by [freol35241](https://github.com/freol35241/ltss). Thanks to the
+authors of the Home Assistant [recorder](https://github.com/home-assistant/core/tree/dev/homeassistant/components/recorder)
+for a great starting point.

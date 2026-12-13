@@ -1,0 +1,89 @@
+{
+  "config": {
+    "abort": {
+      "reconfigure_successful": "The database URL was updated.",
+      "single_instance_allowed": "LTSS is already configured. Only a single instance is allowed."
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the database, check the URL, the credentials and that the server is reachable.",
+      "invalid_url": "Invalid URL, expected a PostgreSQL URL such as postgresql://user:password@host:5432/database.",
+      "unknown": "Unexpected error, check the logs."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "db_url": "Database URL"
+        },
+        "data_description": {
+          "db_url": "The new PostgreSQL URL. The LTSS table is created there if it does not exist yet."
+        },
+        "description": "Point LTSS to a different PostgreSQL database.",
+        "title": "Reconfigure LTSS"
+      },
+      "user": {
+        "data": {
+          "db_url": "Database URL"
+        },
+        "data_description": {
+          "db_url": "postgresql://user:password@host:5432/database. Creating the TimescaleDB and PostGIS extensions on first start requires superuser privileges."
+        },
+        "description": "Store the states of your entities in PostgreSQL. TimescaleDB and PostGIS are used when available. By default every entity is recorded, choose which ones in the options afterwards.",
+        "title": "Long Time State Storage (LTSS)"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not connect to the LTSS database: {error}"
+    },
+    "invalid_url": {
+      "message": "Invalid LTSS database URL: {error}"
+    },
+    "setup_failed": {
+      "message": "Could not set up the LTSS table: {error}"
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_chunk_time_interval": "The chunk time interval must be longer than zero."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "chunk_time_interval": "Chunk time interval"
+        },
+        "data_description": {
+          "chunk_time_interval": "Time span of a TimescaleDB chunk. Applies to new chunks only; ignored without TimescaleDB."
+        },
+        "description": "Choose which entities are recorded. With nothing included, every entity that is not excluded is recorded.",
+        "sections": {
+          "exclude": {
+            "data": {
+              "domains": "Domains",
+              "entities": "Entities",
+              "entity_globs": "Entity patterns"
+            },
+            "data_description": {
+              "entity_globs": "Entity ID patterns, for example sensor.weather_*"
+            },
+            "description": "Never record these.",
+            "name": "Exclude"
+          },
+          "include": {
+            "data": {
+              "domains": "Domains",
+              "entities": "Entities",
+              "entity_globs": "Entity patterns"
+            },
+            "data_description": {
+              "entity_globs": "Entity ID patterns, for example sensor.weather_*"
+            },
+            "description": "Record only these. Leave empty to record everything.",
+            "name": "Include"
+          }
+        },
+        "title": "LTSS options"
+      }
+    }
+  }
+}

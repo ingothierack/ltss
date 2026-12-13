@@ -1,3 +1,0 @@
-GeoAlchemy2==0.16.0
-psycopg2-binary==2.9.10
-SQLAlchemy # Pinned by HA version
