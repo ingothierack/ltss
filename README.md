@@ -28,9 +28,15 @@ access to the `ltss` table is enough.
 
 ## Installation
 
-HACS: add `https://github.com/ingothierack/ltss` as a [custom repository](https://hacs.xyz/docs/faq/custom_repositories/)
-of type *Integration*, install *Long Time State Storage (LTSS)* and restart Home
-Assistant.
+With the [Marketplace](https://www.home-assistant.io/integrations/marketplace) (it
+replaces HACS in Home Assistant 2026.12): add `https://github.com/ingothierack/ltss`
+as a custom repository of category *Integration*, install *Long Time State Storage
+(LTSS)* and restart Home Assistant. Adding a custom repository needs a GitHub account
+connected to the Marketplace. New releases show up as updates.
+
+Coming from `freol35241/ltss`: remove it from the Marketplace first, the `ltss`
+folder can only belong to one repository. Removing it only deletes the files, your
+data and configuration stay. That repository is archived and gets no updates.
 
 Manually: copy `custom_components/ltss` to the `custom_components` folder of your
 Home Assistant configuration and restart.
